@@ -1,10 +1,16 @@
+from pickle import TRUE
+
 import pygame #menyiapkan modul pygame
 from pygame.locals import * #menyiapkan modul pygame.locals
 from sys import exit #menyiapkan modul exit
+from pathlib import Path
 from images import * #menyiapkan modul images
 
 WIDTH, HEIGHT = 1440, 800
 padding = 20
+BASE_DIR = Path(__file__).resolve().parent.parent
+player_walk_width = 52
+player_walk_height = 52
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT)) #set ukuran window
 pygame.init() #always need to initialize pygame 
@@ -14,39 +20,33 @@ clock = pygame.time.Clock() #perform bikin stabil
 font = pygame.font.Font(None, 30)  # Set the font and size for the text
 
 def load_fullscreen(path):
-    img = pygame.image.load(path).convert()
-    img_ratio = img.get_width() / img.get_height()
-    screen_ratio = WIDTH / HEIGHT
-    if img_ratio > screen_ratio:
-        new_width = WIDTH
-        new_height = int(WIDTH / img_ratio)
-    else:
-        new_height = HEIGHT
-        new_width = int(HEIGHT * img_ratio)
+    img = pygame.image.load(BASE_DIR / path).convert()
+    scale = max(WIDTH / img.get_width(), HEIGHT / img.get_height())
+    new_width = round(img.get_width() * scale)
+    new_height = round(img.get_height() * scale)
     img = pygame.transform.scale(img, (new_width, new_height))
-    x = (WIDTH - new_width) // 2
-    y = (HEIGHT - new_height) // 2
+    x = (new_width - WIDTH) // 2
+    y = (new_height - HEIGHT) // 2
     return img.subsurface((x, y, WIDTH, HEIGHT))
 
 #background_image = pygame.transform.scale(pygame.image.load("gaming/images/park.jpeg"), (WIDTH, HEIGHT))  # Load the background image   
 background = load_fullscreen("gaming/images/park.jpeg")  # Load the background image
-#forest_animal = load_fullscreen("gaming/images/forest.gif")  # Load the forest background
-#street_afternoon = load_fullscreen("gaming/images/afternoon_street.png.jpeg")  # Load the street afternoon background
-#girl = load_fullscreen("gaming/images/girl.png")  # Load the girl image
-#afternoon_street = load_fullscreen("gaming/images/afternoonstreet.png.jpeg")  # Load the afternoon street background
-#street = load_fullscreen("gaming/images/street.png.jpeg")  # Load the street background
-#final_background = load_fullscreen("gaming/images/final_background.png")  # Load the final background
+forest_animal = load_fullscreen("images/forest_animal.png.jpeg")  # Load the forest background
+street_afternoon = load_fullscreen("gaming/images/afternoon_street.png.jpeg")  # Load the street afternoon background
+girl = load_fullscreen("gaming/images/girl.png")  # Load the girl image
+afternoon_street = load_fullscreen("gaming/images/afternoonstreet.png.jpeg")  # Load the afternoon street background
+street = load_fullscreen("gaming/images/street.png.jpeg")  # Load the street background
+final_background = load_fullscreen("gaming/images/final_background.png")  # Load the final background
 
-
-window.blit(background, (0,0))  # Display the background image
-
-def load_character(path):
-    img = pygame.image.load(path).convert_alpha()
-    width = round(img.get_width() * img.get_height())
-    height = round(img.get_height() * img.get_width())
+def load_character(path, height):
+    img = pygame.image.load(BASE_DIR / path).convert_alpha()
+    width = round(img.get_width() * height / img.get_height())
     return pygame.transform.scale(img, (width, height))
 
-fairy = load_character("gaming/images/fairy_Godmother.png", 300)  # Load the fairy character image
+fairy = load_character("gaming/images/fairy_Godmother.png", 700)  # Load the fairy character image
+girl_character = load_character("images/The_girl.png", 150)  # Load the girl character image
+
+
 
 def draw_text_box(text):
 
@@ -102,38 +102,119 @@ def draw_text_box(text):
         )
 
         y += font.get_height() + 5
+    
+class player(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.sprites = []
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_01.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_02.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_03.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_04.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_05.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_06.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_07.png").convert_alpha())
+        self.sprites.append(pygame.image.load(BASE_DIR / "images/robot_walk_08.png").convert_alpha())
+        self.current_sprite = 0
+        self.image = self.sprites[self.current_sprite]
 
+    def update(self):
+        self.current_sprite += 1
+        if self.current_sprite >= len(self.sprites):
+            self.current_sprite = 0
+        self.image = self.sprites[self.current_sprite]
+
+def load_image(image_name, scale=None):
+    img = pygame.image.load(BASE_DIR / image_name).convert_alpha()
+    if scale:
+        img = pygame.transform.scale(img, scale)
+    return img
+
+player_walk_images = [
+    load_image("images/robot_walk_01.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_02.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_03.png", (player_walk_width, player_walk_height)),        
+    load_image("images/robot_walk_04.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_05.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_06.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_07.png", (player_walk_width, player_walk_height)),
+    load_image("images/robot_walk_08.png", (player_walk_width, player_walk_height)),
+]
+
+player = player()  # Create an instance of the player sprite
 
 def fade_to(scene):
-    fade = pygame.Surface((WIDTH, HEIGHT))
-    fade.fill((255, 255, 255))
+    fade_surface = pygame.Surface((WIDTH, HEIGHT))
+    fade_surface.fill((255, 255, 255))
 
     for a in range(0, 255, 5):
-        fade.set_alpha(a)
+        fade_surface.set_alpha(a)
         window.blit(scene, (0, 0))
-        window.blit(fade, (0, 0))
+        window.blit(fade_surface, (0, 0))
         pygame.display.update()
         pygame.time.delay(10)
 
-    window.blit(scene, (0, 0))
+    screen.blit(scene, (0, 0))
 
     for a in range(255, 0, -5):
-        fade.set_alpha(a)
+        fade_surface.set_alpha(a)
         window.blit(scene, (0, 0))
-        window.blit(fade, (0, 0))
+        window.blit(fade_surface, (0, 0))
         pygame.display.update()
         pygame.time.delay(10)
+
+def draw_button():
+    rect = pygame.Rect(WIDTH - 200, HEIGHT - 100, 150, 50)
+    pygame.draw.rect(window, (0, 0, 0), rect, border_radius=10)
+    text_surface = font.render("Next Scene", True, (255, 255, 255))
+    window.blit(text_surface, (WIDTH - 180, HEIGHT - 85))
+
+state = "start"
+clicks = 0
+key_pressed = False
+
+running = True
+
+while running:
+    screen.fill((255, 255, 255))  # Clear the screen with white color
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        
+        if state == "start":
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if draw_button().collidepoint(event.pos):
+                    fade_to(street)
+                    state = "street"
+                    state_start_time = pygame.time.get_ticks()
+
+        elif state == "street":
+            if not pygame.mixer.get_busy():
+                fade_to(girl_character)
+                state = "girl"
+                state_start_time = pygame.time.get_ticks()
+
+        elif state == "girl":
+            if event.type == pygame.KEYDOWN and not key_pressed:
+                key_pressed = Tru
+
+
+
+
+            
+
+
 
 
 def draw():
-    window.blit(background, (0, 0))  # Display the background image
+    window.blit(background, (0, 0))  # Display the first scene
     #window.blit(forest_animal, (0, 0))  # Display the forest background
     #window.blit(street, (0, 0))  # Display the street background
     #window.blit(street_afternoon, (0, 0))  # Display the street afternoon background
     #window.blit(afternoon_street, (0, 0))  # Display the afternoon street background
     #window.blit(girl, (0, 0))  # Display the girl image
     #window.blit(final_background, (0, 0))  # Display the final background
-    window.blit(fairy, (100, 100))  # Display the fairy character image
+    window.blit(fairy, (370, 100))  # Display the fairy character image
 
 while True:
     for event in pygame.event.get(): #processing event
@@ -141,6 +222,16 @@ while True:
             pygame.quit()
             exit()
 
+    keys = pygame.key.get_pressed() #get key pressed
+    if keys[pygame.K_LEFT]: #if key left pressed
+        player_sprite.rect.x -= 5 #move player left
+    if keys[pygame.K_RIGHT]: #if key right pressed
+        player_sprite.rect.x += 5 #move player right
+
+    draw()
+    draw_button()
     draw_text_box("knock knock!") #draw text on the window
+    player_sprite = player()  # Create an instance of the player sprite
+    player_sprite.update()  # Update the player sprite animation
     pygame.display.update() #update the display
     clock.tick(60)  # Limit the frame rate to 60 FPS
