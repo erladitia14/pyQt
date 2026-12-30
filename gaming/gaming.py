@@ -199,7 +199,7 @@ while running:
 
         elif state == "girl":
             if event.type == pygame.KEYDOWN and not key_pressed:
-                key_pressed = Tru
+                key_pressed = True
 
     if state != "start":
         keys = pygame.key.get_pressed() #get key pressed
